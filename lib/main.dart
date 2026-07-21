@@ -13,8 +13,9 @@ class MyApp extends StatelessWidget {
     return MaterialApp(
       title: 'Rock Paper Scissors',
       theme: ThemeData(
-        colorScheme: ColorScheme.fromSeed(seedColor: Colors.blue),
+        colorScheme: ColorScheme.fromSeed(seedColor: const Color(0xFF6C63FF)),
         useMaterial3: true,
+        fontFamily: 'Roboto',
       ),
       home: const GameScreen(),
       debugShowCheckedModeBanner: false,
@@ -29,7 +30,8 @@ class GameScreen extends StatefulWidget {
   State<GameScreen> createState() => _GameScreenState();
 }
 
-class _GameScreenState extends State<GameScreen> {
+class _GameScreenState extends State<GameScreen>
+    with SingleTickerProviderStateMixin {
   final List<String> choices = ['Rock', 'Paper', 'Scissors'];
   final Random _random = Random();
 
@@ -38,6 +40,58 @@ class _GameScreenState extends State<GameScreen> {
   String resultMessage = 'Make your move!';
   int userScore = 0;
   int computerScore = 0;
+  int drawScore = 0;
+
+  late AnimationController _controller;
+  late Animation<double> _scaleAnim;
+
+  static const Color kBg1 = Color(0xFF6C63FF);
+  static const Color kBg2 = Color(0xFF3B2FD4);
+  static const Color kWin = Color(0xFF17C964);
+  static const Color kLose = Color(0xFFF31260);
+  static const Color kDraw = Color(0xFFF5A524);
+
+  @override
+  void initState() {
+    super.initState();
+    _controller = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 350),
+    );
+    _scaleAnim = CurvedAnimation(parent: _controller, curve: Curves.elasticOut);
+  }
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  IconData _iconFor(String choice) {
+    switch (choice) {
+      case 'Rock':
+        return Icons.circle;
+      case 'Paper':
+        return Icons.description;
+      case 'Scissors':
+        return Icons.content_cut;
+      default:
+        return Icons.help_outline;
+    }
+  }
+
+  String _emojiFor(String choice) {
+    switch (choice) {
+      case 'Rock':
+        return '✊';
+      case 'Paper':
+        return '✋';
+      case 'Scissors':
+        return '✌️';
+      default:
+        return '❔';
+    }
+  }
 
   void _play(String userPick) {
     String computerPick = choices[_random.nextInt(3)];
@@ -52,8 +106,12 @@ class _GameScreenState extends State<GameScreen> {
         userScore++;
       } else if (result == 'Computer Wins!') {
         computerScore++;
+      } else {
+        drawScore++;
       }
     });
+
+    _controller.forward(from: 0);
   }
 
   String _determineWinner(String user, String computer) {
@@ -70,138 +128,326 @@ class _GameScreenState extends State<GameScreen> {
     setState(() {
       userChoice = '';
       computerChoice = '';
-      resultMessage = 'Game Reset. Make your move!';
+      resultMessage = 'Make your move!';
       userScore = 0;
       computerScore = 0;
+      drawScore = 0;
     });
   }
 
   Color _getResultColor() {
-    if (resultMessage == 'You Win!') return Colors.green;
-    if (resultMessage == 'Computer Wins!') return Colors.red;
-    if (resultMessage == "It's a Draw!") return Colors.orange;
-    return Colors.black87;
+    if (resultMessage == 'You Win!') return kWin;
+    if (resultMessage == 'Computer Wins!') return kLose;
+    if (resultMessage == "It's a Draw!") return kDraw;
+    return Colors.white;
   }
 
   @override
   Widget build(BuildContext context) {
+    final size = MediaQuery.of(context).size;
+    final bool hasPlayed = userChoice.isNotEmpty;
+
     return Scaffold(
-      appBar: AppBar(
-        title: const Text(
-          'Rock Paper Scissors',
-          style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold),
+      body: Container(
+        width: double.infinity,
+        height: double.infinity,
+        decoration: const BoxDecoration(
+          gradient: LinearGradient(
+            begin: Alignment.topCenter,
+            end: Alignment.bottomCenter,
+            colors: [kBg1, kBg2],
+          ),
         ),
-        backgroundColor: Colors.blue,
-        centerTitle: true,
-      ),
-      body: Center(
-        child: SingleChildScrollView(
-          padding: const EdgeInsets.all(24.0),
-          child: Column(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              // Score Section
-              Container(
-                padding: const EdgeInsets.symmetric(vertical: 16, horizontal: 32),
-                decoration: BoxDecoration(
-                  color: Colors.blue.shade50,
-                  borderRadius: BorderRadius.circular(12),
-                  border: Border.all(color: Colors.blue.shade200),
-                ),
-                child: Column(
-                  children: [
-                    const Text(
-                      'Score',
-                      style: TextStyle(
-                        fontSize: 22,
-                        fontWeight: FontWeight.bold,
-                      ),
-                    ),
-                    const SizedBox(height: 6),
-                    Text('You: $userScore', style: const TextStyle(fontSize: 16)),
-                    Text('Computer: $computerScore',
-                        style: const TextStyle(fontSize: 16)),
-                  ],
-                ),
-              ),
-
-              const SizedBox(height: 30),
-
-              // Choices Display
-              Column(
+        child: SafeArea(
+          child: SingleChildScrollView(
+            padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
+            child: ConstrainedBox(
+              constraints: BoxConstraints(minHeight: size.height - 40),
+              child: Column(
                 children: [
-                  Text(
-                    'Your Choice: $userChoice',
-                    style: const TextStyle(fontSize: 15, color: Colors.black54),
+                  const SizedBox(height: 8),
+                  const Text(
+                    'Rock · Paper · Scissors',
+                    style: TextStyle(
+                      color: Colors.white,
+                      fontSize: 24,
+                      fontWeight: FontWeight.w800,
+                      letterSpacing: 0.5,
+                    ),
                   ),
+                  const SizedBox(height: 4),
                   Text(
-                    'Computer Choice: $computerChoice',
-                    style: const TextStyle(fontSize: 15, color: Colors.black54),
+                    'Best of luck!',
+                    style: TextStyle(
+                      color: Colors.white.withOpacity(0.7),
+                      fontSize: 14,
+                    ),
                   ),
-                ],
-              ),
+                  const SizedBox(height: 24),
 
-              const SizedBox(height: 24),
+                  // Scoreboard card
+                  Container(
+                    padding: const EdgeInsets.symmetric(vertical: 18, horizontal: 12),
+                    decoration: BoxDecoration(
+                      color: Colors.white,
+                      borderRadius: BorderRadius.circular(20),
+                      boxShadow: [
+                        BoxShadow(
+                          color: Colors.black.withOpacity(0.15),
+                          blurRadius: 20,
+                          offset: const Offset(0, 10),
+                        ),
+                      ],
+                    ),
+                    child: Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+                      children: [
+                        _scoreTile('YOU', userScore, kWin, Icons.person),
+                        _scoreDivider(),
+                        _scoreTile('DRAW', drawScore, kDraw, Icons.remove),
+                        _scoreDivider(),
+                        _scoreTile('CPU', computerScore, kLose, Icons.memory),
+                      ],
+                    ),
+                  ),
 
-              // Result Message
-              Text(
-                resultMessage,
-                style: TextStyle(
-                  fontSize: 24,
-                  fontWeight: FontWeight.bold,
-                  color: _getResultColor(),
-                ),
-              ),
+                  const SizedBox(height: 28),
 
-              const SizedBox(height: 36),
+                  // VS panel with choice avatars
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+                    children: [
+                      _choiceAvatar(
+                        label: 'You',
+                        choice: userChoice,
+                        highlight: resultMessage == 'You Win!',
+                      ),
+                      Column(
+                        children: [
+                          Container(
+                            width: 44,
+                            height: 44,
+                            alignment: Alignment.center,
+                            decoration: BoxDecoration(
+                              color: Colors.white.withOpacity(0.15),
+                              shape: BoxShape.circle,
+                            ),
+                            child: const Text(
+                              'VS',
+                              style: TextStyle(
+                                color: Colors.white,
+                                fontWeight: FontWeight.bold,
+                                fontSize: 14,
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                      _choiceAvatar(
+                        label: 'CPU',
+                        choice: computerChoice,
+                        highlight: resultMessage == 'Computer Wins!',
+                      ),
+                    ],
+                  ),
 
-              // Game Buttons
-              Row(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: choices.map((choice) {
-                  return Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: 6),
-                    child: ElevatedButton(
-                      onPressed: () => _play(choice),
-                      style: ElevatedButton.styleFrom(
-                        backgroundColor: Colors.blue,
-                        foregroundColor: Colors.white,
-                        padding: const EdgeInsets.symmetric(
-                            horizontal: 16, vertical: 12),
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(8),
+                  const SizedBox(height: 24),
+
+                  // Result banner
+                  ScaleTransition(
+                    scale: hasPlayed
+                        ? Tween(begin: 0.7, end: 1.0).animate(_scaleAnim)
+                        : const AlwaysStoppedAnimation(1.0),
+                    child: AnimatedContainer(
+                      duration: const Duration(milliseconds: 250),
+                      padding: const EdgeInsets.symmetric(
+                          horizontal: 24, vertical: 12),
+                      decoration: BoxDecoration(
+                        color: hasPlayed
+                            ? _getResultColor().withOpacity(0.15)
+                            : Colors.white.withOpacity(0.08),
+                        borderRadius: BorderRadius.circular(30),
+                        border: Border.all(
+                          color: hasPlayed
+                              ? _getResultColor()
+                              : Colors.white.withOpacity(0.3),
+                          width: 1.5,
                         ),
                       ),
-                      child: Text(choice,
-                          style: const TextStyle(fontWeight: FontWeight.w600)),
+                      child: Text(
+                        resultMessage,
+                        style: TextStyle(
+                          fontSize: 20,
+                          fontWeight: FontWeight.bold,
+                          color: hasPlayed ? _getResultColor() : Colors.white,
+                        ),
+                      ),
                     ),
-                  );
-                }).toList(),
-              ),
-
-              const SizedBox(height: 30),
-
-              // Reset Button
-              ElevatedButton(
-                onPressed: _resetGame,
-                style: ElevatedButton.styleFrom(
-                  backgroundColor: Colors.red.shade400,
-                  foregroundColor: Colors.white,
-                  padding:
-                  const EdgeInsets.symmetric(horizontal: 32, vertical: 14),
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(8),
                   ),
-                ),
-                child: const Text(
-                  'Reset Game',
-                  style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
-                ),
+
+                  const SizedBox(height: 32),
+
+                  const Text(
+                    'CHOOSE YOUR WEAPON',
+                    style: TextStyle(
+                      color: Colors.white70,
+                      fontSize: 13,
+                      fontWeight: FontWeight.w700,
+                      letterSpacing: 1.5,
+                    ),
+                  ),
+
+                  const SizedBox(height: 16),
+
+                  // Choice buttons
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+                    children: choices.map((choice) {
+                      final bool selected = userChoice == choice;
+                      return GestureDetector(
+                        onTap: () => _play(choice),
+                        child: AnimatedContainer(
+                          duration: const Duration(milliseconds: 200),
+                          width: 88,
+                          height: 88,
+                          decoration: BoxDecoration(
+                            color: Colors.white,
+                            shape: BoxShape.circle,
+                            border: selected
+                                ? Border.all(color: kWin, width: 3)
+                                : null,
+                            boxShadow: [
+                              BoxShadow(
+                                color: Colors.black.withOpacity(0.25),
+                                blurRadius: selected ? 18 : 10,
+                                offset: const Offset(0, 6),
+                              ),
+                            ],
+                          ),
+                          child: Column(
+                            mainAxisAlignment: MainAxisAlignment.center,
+                            children: [
+                              Text(
+                                _emojiFor(choice),
+                                style: const TextStyle(fontSize: 32),
+                              ),
+                              const SizedBox(height: 2),
+                              Text(
+                                choice,
+                                style: const TextStyle(
+                                  fontSize: 11,
+                                  fontWeight: FontWeight.w700,
+                                  color: Color(0xFF3B2FD4),
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      );
+                    }).toList(),
+                  ),
+
+                  const SizedBox(height: 36),
+
+                  // Reset button
+                  SizedBox(
+                    width: double.infinity,
+                    child: OutlinedButton.icon(
+                      onPressed: _resetGame,
+                      icon: const Icon(Icons.refresh, color: Colors.white),
+                      label: const Text(
+                        'Reset Game',
+                        style: TextStyle(
+                          color: Colors.white,
+                          fontWeight: FontWeight.bold,
+                          fontSize: 15,
+                        ),
+                      ),
+                      style: OutlinedButton.styleFrom(
+                        side: BorderSide(color: Colors.white.withOpacity(0.5)),
+                        padding: const EdgeInsets.symmetric(vertical: 14),
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(14),
+                        ),
+                      ),
+                    ),
+                  ),
+                  const SizedBox(height: 12),
+                ],
               ),
-            ],
+            ),
           ),
         ),
       ),
+    );
+  }
+
+  Widget _scoreDivider() {
+    return Container(
+      width: 1,
+      height: 40,
+      color: Colors.grey.shade300,
+    );
+  }
+
+  Widget _scoreTile(String label, int score, Color color, IconData icon) {
+    return Column(
+      children: [
+        Icon(icon, color: color, size: 18),
+        const SizedBox(height: 4),
+        Text(
+          '$score',
+          style: TextStyle(
+            fontSize: 22,
+            fontWeight: FontWeight.w800,
+            color: Colors.grey.shade800,
+          ),
+        ),
+        const SizedBox(height: 2),
+        Text(
+          label,
+          style: TextStyle(
+            fontSize: 11,
+            fontWeight: FontWeight.w600,
+            color: Colors.grey.shade500,
+            letterSpacing: 0.5,
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _choiceAvatar(
+      {required String label, required String choice, required bool highlight}) {
+    return Column(
+      children: [
+        Container(
+          width: 76,
+          height: 76,
+          alignment: Alignment.center,
+          decoration: BoxDecoration(
+            color: Colors.white.withOpacity(0.12),
+            shape: BoxShape.circle,
+            border: Border.all(
+              color: highlight ? kWin : Colors.white.withOpacity(0.3),
+              width: highlight ? 3 : 1.5,
+            ),
+          ),
+          child: Text(
+            choice.isEmpty ? '❔' : _emojiFor(choice),
+            style: const TextStyle(fontSize: 34),
+          ),
+        ),
+        const SizedBox(height: 8),
+        Text(
+          label,
+          style: const TextStyle(
+            color: Colors.white70,
+            fontSize: 12,
+            fontWeight: FontWeight.w600,
+          ),
+        ),
+      ],
     );
   }
 }
